@@ -1,0 +1,76 @@
+# =============================================================================
+# Chaff — personal data-obfuscation / profile-noise engine
+# =============================================================================
+# This file is the ONLY thing you normally need to edit. Every knob is here.
+# Run:  python3 -m chaff --config config.toml
+#
+# SAFETY: dry_run = true means NOTHING is sent anywhere — the engine only
+# prints what it *would* do. Leave it on until you've read the output and the
+# README, and understand the Terms-of-Service note for the "http" sink.
+# =============================================================================
+
+[general]
+dry_run   = true    # MASTER SWITCH. true = simulate only (safe). false = allow live sinks.
+seed      = 0       # 0 = fresh randomness each run. Any other int = reproducible noise.
+tz_offset = 0       # your hours from UTC (e.g. -5, +2) — used for quiet-hours math.
+verbose   = true    # print each decoy action as it happens.
+
+[intensity]
+actions_per_hour      = 12    # how many decoy actions to emit per hour of activity.
+jitter                = 0.6   # 0..1 — randomness in the gap between actions (0 = clockwork).
+burstiness            = 0.25  # 0..1 — how much actions clump together vs. spread out.
+noise_to_signal_ratio = 3.0   # target decoy:real ratio; drives the "dilution" report.
+
+[schedule]
+active_hour_start   = 8     # only act at/after this local hour (0-23) ...
+active_hour_end     = 23    # ... and before this local hour, so it looks organic.
+respect_quiet_hours = true  # false = ignore the window above and run any time.
+max_actions_per_day = 200   # hard daily cap. The engine refuses to exceed it.
+run_minutes         = 3     # length of a single run. 0 = run until the daily cap.
+
+[content]
+# The decoy topic pools. ADD YOUR OWN — the more unlike your real interests,
+# the more they dilute your profile. Order doesn't matter.
+topics = [
+  "tech", "travel", "cooking", "finance", "health",
+  "sports", "music", "gaming", "gardening", "automotive",
+]
+locales     = ["en-US"]
+query_style = "mixed"  # "search" | "interest" | "click" | "mixed"
+absurdity   = 0.15     # 0..1 — chance an action jumps to a wildcard off-profile topic.
+
+# -----------------------------------------------------------------------------
+# Targets: where the noise is aimed. Each is a named channel with its own sink.
+#   sink = "dryrun" -> only logs (safe; forced when general.dry_run = true)
+#   sink = "file"   -> appends JSON lines to output_file (local, safe)
+#   sink = "http"   -> POSTs JSON to endpoint  ⚠ SEE README: ToS/legal risk,
+#                      requires general.dry_run = false AND allow_live = true.
+# enabled = false means the target is never touched.
+# -----------------------------------------------------------------------------
+[[targets]]
+name    = "search-profile"
+sink    = "dryrun"
+enabled = true
+weight  = 1.0
+
+[[targets]]
+name    = "ad-interests"
+sink    = "dryrun"
+enabled = true
+weight  = 0.7
+
+[[targets]]
+name        = "local-log"
+sink        = "file"
+enabled     = false
+weight      = 0.5
+output_file = "chaff_activity.jsonl"
+
+[[targets]]
+name       = "my-own-endpoint"
+sink       = "http"
+enabled    = false          # off by default — you must opt in.
+weight     = 0.4
+endpoint   = ""             # YOUR OWN endpoint only. Leave empty = disabled.
+allow_live = false          # extra confirmation gate for the http sink.
+method     = "POST"

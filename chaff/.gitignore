@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+chaff_activity.jsonl
+*_tmp.toml
+demo_tmp.toml
